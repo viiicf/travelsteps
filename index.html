@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>TravelSteps</title>
+
+<style>
+
+body{
+font-family:Arial;
+margin:0;
+background:#eef6ff;
+}
+
+header{
+background:#1e88e5;
+color:white;
+padding:15px;
+text-align:center;
+font-size:22px;
+font-weight:bold;
+}
+
+.container{
+padding:20px;
+}
+
+button{
+background:#1e88e5;
+color:white;
+border:none;
+padding:10px 15px;
+border-radius:20px;
+margin:5px;
+}
+
+input,select{
+padding:8px;
+margin:5px;
+border-radius:10px;
+border:1px solid #ccc;
+}
+
+.trip{
+background:white;
+padding:15px;
+border-radius:15px;
+margin-bottom:10px;
+box-shadow:0 3px 10px rgba(0,0,0,0.1);
+}
+
+.timeline{
+border-left:4px solid #1e88e5;
+margin-left:15px;
+padding-left:20px;
+}
+
+.day{
+background:white;
+padding:10px;
+margin-bottom:10px;
+border-radius:15px;
+box-shadow:0 3px 10px rgba(0,0,0,0.1);
+}
+
+.activity{
+background:#f0f6ff;
+padding:8px;
+margin:5px 0;
+border-radius:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>🌍 TravelSteps</header>
+
+<div class="container" id="home">
+
+<h2>Mes voyages</h2>
+
+<div id="tripList"></div>
+
+<h3>Créer un voyage</h3>
+
+<input id="tripName" placeholder="Nom du voyage">
+
+<select id="tripCountry">
+<option>France</option>
+<option>Espagne</option>
+<option>Italie</option>
+<option>Portugal</option>
+<option>Japon</option>
+<option>États-Unis</option>
+<option>Thaïlande</option>
+</select>
+
+<br>
+
+<label>Début</label>
+<input type="date" id="startDate">
+
+<label>Fin</label>
+<input type="date" id="endDate">
+
+<br>
+
+<button onclick="createTrip()">Créer</button>
+
+</div>
+
+
+<div class="container" id="tripPage" style="display:none">
+
+<button onclick="backHome()">⬅ Retour</button>
+
+<h2 id="tripTitle"></h2>
+
+<div class="timeline" id="daysList"></div>
+
+</div>
+
+
+<script>
+
+let trips = JSON.parse(localStorage.getItem("trips")) || {};
+
+function save(){
+localStorage.setItem("trips",JSON.stringify(trips));
+}
+
+function createTrip(){
+
+let name=document.getElementById("tripName").value;
+let country=document.getElementById("tripCountry").value;
+let start=document.getElementById("startDate").value;
+let end=document.getElementById("endDate").value;
+
+if(!name||!start||!end)return alert("Remplis les infos");
+
+let days=[];
+
+let d=new Date(start);
+let endDate=new Date(end);
+
+while(d<=endDate){
+
+days.push({
+date:d.toISOString().split("T")[0],
+activities:[]
+});
+
+d.setDate(d.getDate()+1);
+
+}
+
+trips[name]={country,days};
+
+save();
+renderTrips();
+
+}
+
+function renderTrips(){
+
+let html="";
+
+for(let trip in trips){
+
+html+=`
+<div class="trip">
+<b>${trip}</b> (${trips[trip].country})
+<br>
+<button onclick="openTrip('${trip}')">Ouvrir</button>
+<button onclick="deleteTrip('${trip}')">Supprimer</button>
+</div>
+`
+
+}
+
+document.getElementById("tripList").innerHTML=html;
+
+}
+
+function deleteTrip(name){
+
+if(confirm("Supprimer ce voyage ?")){
+delete trips[name];
+save();
+renderTrips();
+}
+
+}
+
+function openTrip(name){
+
+document.getElementById("home").style.display="none";
+document.getElementById("tripPage").style.display="block";
+
+document.getElementById("tripTitle").innerText=name;
+
+let days=trips[name].days;
+
+let html="";
+
+days.forEach((day,i)=>{
+
+html+=`
+<div class="day">
+
+<b>Jour ${i+1}</b> - ${day.date}
+
+<div id="act${i}"></div>
+
+<input placeholder="activité" id="input${i}">
+<button onclick="addActivity('${name}',${i})">Ajouter</button>
+
+</div>
+`
+
+});
+
+document.getElementById("daysList").innerHTML=html;
+
+days.forEach((day,i)=>{
+
+let acts="";
+
+day.activities.forEach((a,index)=>{
+
+acts+=`
+<div class="activity">
+${a}
+<button onclick="deleteActivity('${name}',${i},${index})">❌</button>
+</div>
+`
+
+});
+
+document.getElementById("act"+i).innerHTML=acts;
+
+});
+
+}
+
+function addActivity(trip,day){
+
+let input=document.getElementById("input"+day);
+
+if(!input.value)return;
+
+trips[trip].days[day].activities.push(input.value);
+
+save();
+openTrip(trip);
+
+}
+
+function deleteActivity(trip,day,index){
+
+trips[trip].days[day].activities.splice(index,1);
+
+save();
+openTrip(trip);
+
+}
+
+function backHome(){
+
+document.getElementById("tripPage").style.display="none";
+document.getElementById("home").style.display="block";
+
+}
+
+renderTrips();
+
+</script>
+
+</body>
+</html>
